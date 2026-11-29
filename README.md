@@ -29,7 +29,7 @@ A server-side Fabric mod that creates a world backup when the last player leaves
 
 ## How it works
 
-When a player disconnects, the mod waits one server tick. If the server is running and nobody is online, it runs:
+When a player disconnects, the mod checks at the end of the current server tick. If the server is running and nobody is online, it runs:
 
 ```
 backup create auto-leave-<yyyyMMdd-HHmmss>

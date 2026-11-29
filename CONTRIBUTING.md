@@ -14,7 +14,7 @@ Run the unit tests with `./gradlew test`. To try the mod, copy the JAR into a Fa
 
 ## Notes for this project
 
-- The check runs on the server thread one tick after a disconnect. Keep it there. Reading the player list inside the disconnect callback sees the leaving player still present.
+- The disconnect callback only sets a flag. The check runs in `END_SERVER_TICK`, after the leaving player has been removed. Don't move it back into the disconnect callback or into `server.execute`: `execute` runs immediately on the server thread, so the leaving player is still in the list.
 - Don't back up while the server is stopping. Everyone disconnects during shutdown, so the `isRunning` guard in `shouldBackup` must stay.
 - The mod calls the `backup` command through the command dispatcher instead of Simple Server Backups' internal API. Keep it that way unless the command contract changes.
 
