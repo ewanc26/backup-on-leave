@@ -27,17 +27,47 @@ A server-side Fabric mod that creates a world backup when the last player leaves
 
 ---
 
+## Configuration
+
+Settings are in `config/backup-on-leave.json`, created with defaults on first start. Restart the server after editing it.
+
+```json
+{
+  "enabled": true,
+  "onLeave": true,
+  "onShutdown": false,
+  "command": "backup create {name}",
+  "leaveNamePrefix": "auto-leave-",
+  "shutdownNamePrefix": "auto-shutdown-",
+  "timestampFormat": "yyyyMMdd-HHmmss",
+  "leaveDelayTicks": 0,
+  "minIntervalMinutes": 0
+}
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `enabled` | `true` | Turns the mod off entirely when `false`. |
+| `onLeave` | `true` | Back up when the last player leaves. |
+| `onShutdown` | `false` | Back up when the server stops. |
+| `command` | `backup create {name}` | Server command to run. `{name}` is replaced with the backup name. It must contain `{name}`. |
+| `leaveNamePrefix` | `auto-leave-` | Prefix for backups made when the last player leaves. |
+| `shutdownNamePrefix` | `auto-shutdown-` | Prefix for backups made when the server stops. |
+| `timestampFormat` | `yyyyMMdd-HHmmss` | [`java.time` pattern](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/format/DateTimeFormatter.html) for the timestamp in the name. |
+| `leaveDelayTicks` | `0` | Ticks to wait after the last player leaves before backing up. 20 ticks = 1 second. |
+| `minIntervalMinutes` | `0` | Minimum minutes between leave-triggered backups. `0` means no limit. |
+
+Unknown keys are ignored. Invalid values are replaced with their defaults, and a warning is logged for each one.
+
+---
+
 ## How it works
 
-When a player disconnects, the mod checks at the end of the current server tick. If the server is running and nobody is online, it runs:
+When the last player leaves, the mod waits `leaveDelayTicks`, then checks that the server is running, that nobody is online, and that `minIntervalMinutes` has passed since the last backup. If all of that holds, it runs `command` with the name `leaveNamePrefix` plus the timestamp.
 
-```
-backup create auto-leave-<yyyyMMdd-HHmmss>
-```
+If `onShutdown` is enabled, it also runs `command` with `shutdownNamePrefix` when the server stops.
 
-It does nothing while the server is shutting down, since everyone disconnects then.
-
-It doesn't check whether the backup succeeded. Run `/backup list` to confirm.
+The mod doesn't check whether the backup succeeded. Run `/backup list` to confirm.
 
 ---
 

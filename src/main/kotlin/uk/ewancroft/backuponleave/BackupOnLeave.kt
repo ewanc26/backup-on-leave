@@ -1,52 +1,86 @@
 package uk.ewancroft.backuponleave
 
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import net.fabricmc.api.DedicatedServerModInitializer
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
+import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.server.MinecraftServer
 import org.slf4j.LoggerFactory
 
 /**
- * Creates a world backup once the last player has left the server.
+ * Creates world backups when the last player leaves, and optionally when the server stops.
  *
- * `MinecraftServer.execute` runs tasks immediately when called on the server
- * thread, and disconnects happen on that thread, so the check cannot be queued
- * from the disconnect callback. Instead the callback only records that someone
- * left, and the check runs at the end of the tick, after the player has been
- * removed from the player list.
+ * `MinecraftServer.execute` runs tasks immediately when called on the server thread, and
+ * disconnects happen on that thread, so the leave check cannot be queued from the disconnect
+ * callback. The callback only records that someone left, and the check runs at the end of a
+ * tick, after the player has been removed from the player list.
  */
 object BackupOnLeave : DedicatedServerModInitializer {
 	private val logger = LoggerFactory.getLogger("backup-on-leave")
-	private val nameFormat = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
+
+	private lateinit var config: BackupConfig
+	private lateinit var formatter: java.time.format.DateTimeFormatter
 
 	@Volatile
-	private var checkPending = false
+	private var leavePending = false
+	private var ticksRemaining = 0
+	private var lastBackupMillis: Long? = null
 
 	override fun onInitializeServer() {
-		ServerPlayConnectionEvents.DISCONNECT.register { _, _ ->
-			checkPending = true
+		val (loaded, warnings) = BackupConfig.load(BackupConfig.fileIn(FabricLoader.getInstance().configDir))
+		warnings.forEach { logger.warn("config: {}", it) }
+		config = loaded
+		formatter = config.timestampFormatter()
+
+		if (!config.enabled) {
+			logger.info("Disabled in config")
+			return
 		}
-		ServerTickEvents.END_SERVER_TICK.register { server ->
-			if (checkPending) {
-				checkPending = false
-				backupIfEmpty(server)
+
+		if (config.onLeave) {
+			ServerPlayConnectionEvents.DISCONNECT.register { _, _ ->
+				leavePending = true
+				ticksRemaining = config.leaveDelayTicks
+			}
+			ServerTickEvents.END_SERVER_TICK.register { server ->
+				if (leavePending) {
+					if (ticksRemaining > 0) {
+						ticksRemaining--
+					} else {
+						leavePending = false
+						backupOnLeave(server)
+					}
+				}
+			}
+		}
+
+		if (config.onShutdown) {
+			ServerLifecycleEvents.SERVER_STOPPING.register { server ->
+				backup(server, config.shutdownNamePrefix)
 			}
 		}
 	}
 
-	/** Back up only while the server is running and has nobody online. */
-	internal fun shouldBackup(isRunning: Boolean, playerCount: Int): Boolean =
-		isRunning && playerCount == 0
-
-	private fun backupIfEmpty(server: MinecraftServer) {
-		if (!shouldBackup(server.isRunning, server.playerCount)) {
-			return
+	private fun backupOnLeave(server: MinecraftServer) {
+		val allowed = BackupPolicy.shouldBackupOnLeave(
+			isRunning = server.isRunning,
+			playerCount = server.playerCount,
+			lastBackupMillis = lastBackupMillis,
+			nowMillis = System.currentTimeMillis(),
+			minIntervalMinutes = config.minIntervalMinutes,
+		)
+		if (allowed) {
+			backup(server, config.leaveNamePrefix)
 		}
-		val name = "auto-leave-" + LocalDateTime.now().format(nameFormat)
-		logger.info("Last player left; creating backup {}", name)
-		// Simple Server Backups registers the `backup` command.
-		server.commands.performPrefixedCommand(server.createCommandSourceStack(), "backup create $name")
+	}
+
+	private fun backup(server: MinecraftServer, prefix: String) {
+		val name = BackupPolicy.backupName(prefix, formatter, LocalDateTime.now())
+		val command = BackupPolicy.renderCommand(config.command, name)
+		logger.info("Creating backup {} with '{}'", name, command)
+		lastBackupMillis = System.currentTimeMillis()
+		server.commands.performPrefixedCommand(server.createCommandSourceStack(), command)
 	}
 }
