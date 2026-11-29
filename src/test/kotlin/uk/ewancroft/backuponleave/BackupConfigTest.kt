@@ -1,5 +1,6 @@
 package uk.ewancroft.backuponleave
 
+import java.nio.file.Files
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,5 +68,18 @@ class BackupConfigTest {
 	@Test
 	fun disabledSwitchIsRespected() {
 		assertFalse(BackupConfig(enabled = false).enabled)
+	}
+
+	@Test
+	fun loadWritesDefaultFileWithEverySetting() {
+		val dir = Files.createTempDirectory("backup-on-leave-test")
+		val path = dir.resolve("backup-on-leave.json")
+		val (config, warnings) = BackupConfig.load(path)
+		val written = Files.readString(path)
+		assertEquals(BackupConfig(), config)
+		assertTrue(warnings.isEmpty())
+		for (key in listOf("enabled", "onLeave", "onShutdown", "command", "leaveNamePrefix", "shutdownNamePrefix", "timestampFormat", "leaveDelayTicks", "minIntervalMinutes")) {
+			assertTrue(written.contains("\"$key\""), "missing $key in written config")
+		}
 	}
 }
