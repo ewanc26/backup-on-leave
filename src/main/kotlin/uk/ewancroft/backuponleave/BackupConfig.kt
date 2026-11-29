@@ -79,6 +79,8 @@ data class BackupConfig(
 		private val json = Json {
 			ignoreUnknownKeys = true
 			prettyPrint = true
+			// Write every setting, including defaults, so the file documents all options.
+			encodeDefaults = true
 		}
 
 		/** Name of the config file inside the server's config folder. */
