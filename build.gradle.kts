@@ -1,5 +1,6 @@
 plugins {
 	kotlin("jvm") version "2.4.0"
+	kotlin("plugin.serialization") version "2.4.0"
 	id("net.fabricmc.fabric-loom") version "1.17.11"
 }
 
@@ -26,6 +27,11 @@ dependencies {
 	implementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")
 	implementation("net.fabricmc:fabric-language-kotlin:${project.property("kotlin_loader_version")}")
 	implementation("net.fabricmc.fabric-api:fabric-api:${project.property("fabric_version")}")
+
+	// Provided at runtime by fabric-language-kotlin, so not bundled into the mod.
+	val serializationVersion = "1.11.0"
+	compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-json:$serializationVersion")
+	testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$serializationVersion")
 
 	testImplementation(kotlin("test"))
 }
