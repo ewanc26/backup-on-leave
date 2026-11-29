@@ -1,32 +1,56 @@
+<p align="center">
+  <a href="https://github.com/ewanc26/backup-on-leave/actions/workflows/ci.yml"><img src="https://github.com/ewanc26/backup-on-leave/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/sponsors/ewanc26"><img src="https://img.shields.io/github/sponsors/ewanc26?logo=githubsponsors&logoColor=white&label=sponsors" alt="Sponsor"></a>
+</p>
+
 # backup-on-leave
 
-A small server-side Fabric mod that creates a world backup when the last
-player leaves the server.
+A server-side Fabric mod that creates a world backup when the last player leaves the server.
 
-It listens for player disconnects. Once the server has no players left, it
-runs `backup create auto-leave-<timestamp>` through the server's command
-dispatcher. That command is provided by
-[Simple Server Backups](https://modrinth.com/mod/simple-server-backups), which
-must be installed alongside this mod.
+---
 
-## Build
+## Requirements
 
-```sh
-./build.sh
+- Minecraft 26.1.2 Fabric server
+- Java 25+
+- [Fabric API](https://modrinth.com/mod/fabric-api)
+- [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)
+- [Simple Server Backups](https://modrinth.com/mod/simple-server-backups), which provides the `backup` command
+
+---
+
+## Installation
+
+1. Download the latest JAR from the [releases page](https://github.com/ewanc26/backup-on-leave/releases), or build it (see below)
+2. Put it in the server's `mods/` folder, next to the requirements above
+3. Start the server
+
+---
+
+## How it works
+
+When a player disconnects, the mod waits one server tick. If the server is running and nobody is online, it runs:
+
+```
+backup create auto-leave-<yyyyMMdd-HHmmss>
 ```
 
-This needs JDK 25 (set `JAVAC` and `JAR` if it isn't at the Homebrew path) and
-downloads the Minecraft 26.1.2 server libraries and Fabric jars into `libs/` on
-first run. The output is `build/backup-on-leave.jar`.
+It does nothing while the server is shutting down, since everyone disconnects then.
 
-## Install
+It doesn't check whether the backup succeeded. Run `/backup list` to confirm.
 
-Copy `build/backup-on-leave.jar` into the server's `mods/` folder, next to Fabric
-API and Simple Server Backups.
+---
 
-## Notes
+## Building
 
-- The check runs on the next server tick after a disconnect, so the player has
-  been removed from the list before the count is taken.
-- No backup runs while the server is shutting down.
-- It doesn't check whether the backup succeeded. Use `/backup list` to confirm.
+```sh
+./gradlew build
+```
+
+The mod JAR is written to `build/libs/`. The build runs the unit tests first.
+
+---
+
+## Licence
+
+[GNU AGPL v3](LICENSE)

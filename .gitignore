@@ -1,2 +1,19 @@
-libs/
+# Gradle / build
 build/
+.gradle/
+.kotlin/
+**/build/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+
+# Local Minecraft server used for manual testing
+run/
+
+# Logs
+logs/

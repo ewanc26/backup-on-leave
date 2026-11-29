@@ -1,20 +1,25 @@
 {
   "schemaVersion": 1,
   "id": "backup-on-leave",
-  "version": "1.0.0",
+  "version": "${version}",
   "name": "Backup on Leave",
   "description": "Creates a world backup when the last player leaves the server. Requires Simple Server Backups.",
-  "license": "MIT",
+  "authors": ["ewanc26"],
+  "license": "AGPL-3.0-only",
   "environment": "server",
   "entrypoints": {
     "server": [
-      "local.backuponleave.BackupOnLeave"
+      {
+        "adapter": "kotlin",
+        "value": "uk.ewancroft.backuponleave.BackupOnLeave"
+      }
     ]
   },
   "depends": {
-    "fabricloader": ">=0.19.3",
-    "minecraft": "26.1.2",
-    "fabric-api": "*"
+    "fabricloader": ">=${loader_version}",
+    "fabric-language-kotlin": ">=${kotlin_loader_version}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}"
   },
   "suggests": {
     "simple-server-backups": "*"
