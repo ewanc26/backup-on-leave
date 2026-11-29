@@ -71,9 +71,23 @@ object BackupOnLeave : DedicatedServerModInitializer {
 			nowMillis = System.currentTimeMillis(),
 			minIntervalMinutes = config.minIntervalMinutes,
 		)
-		if (allowed) {
-			backup(server, config.leaveNamePrefix)
+		if (!allowed) return
+
+		if (config.resourceChecks) {
+			val reason = BackupPolicy.resourceBlock(
+				freeDiskPercent = SystemResources.freeDiskPercent(FabricLoader.getInstance().gameDir),
+				minFreeDiskPercent = config.minFreeDiskPercent,
+				loadPerCore = SystemResources.loadPerCore(),
+				maxLoadPerCore = config.maxLoadPerCore,
+				averageTickMillis = server.averageTickTimeNanos / 1_000_000.0,
+				maxAverageTickMillis = config.maxAverageTickMillis,
+			)
+			if (reason != null) {
+				logger.warn("Skipping leave backup: {}", reason)
+				return
+			}
 		}
+		backup(server, config.leaveNamePrefix)
 	}
 
 	private fun backup(server: MinecraftServer, prefix: String) {
