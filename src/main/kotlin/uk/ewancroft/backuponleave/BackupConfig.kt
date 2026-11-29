@@ -33,6 +33,14 @@ data class BackupConfig(
 	val leaveDelayTicks: Int = 0,
 	/** Minimum minutes between backups made by this mod. 0 means no limit. */
 	val minIntervalMinutes: Int = 0,
+	/** Check the machine before a leave-triggered backup and skip it if the server is stressed. Shutdown backups always run. */
+	val resourceChecks: Boolean = true,
+	/** Skip the backup when free space on the game disk is below this percentage. 0 disables the check. */
+	val minFreeDiskPercent: Int = 10,
+	/** Skip the backup when the 1-minute system load per CPU core is above this. 0 disables the check. */
+	val maxLoadPerCore: Double = 1.0,
+	/** Skip the backup when the server's average tick time is above this many milliseconds. 0 disables the check. Vanilla targets 50 ms. */
+	val maxAverageTickMillis: Double = 45.0,
 ) {
 	/** Returns a copy with invalid values replaced by defaults, and a message for each change. */
 	fun sanitise(): Pair<BackupConfig, List<String>> {
@@ -67,6 +75,18 @@ data class BackupConfig(
 		if (result.minIntervalMinutes < 0) {
 			warnings += "minIntervalMinutes must be 0 or more; using 0"
 			result = result.copy(minIntervalMinutes = 0)
+		}
+		if (result.minFreeDiskPercent !in 0..100) {
+			warnings += "minFreeDiskPercent must be between 0 and 100; using ${defaults.minFreeDiskPercent}"
+			result = result.copy(minFreeDiskPercent = defaults.minFreeDiskPercent)
+		}
+		if (result.maxLoadPerCore < 0.0) {
+			warnings += "maxLoadPerCore must be 0 or more; using ${defaults.maxLoadPerCore}"
+			result = result.copy(maxLoadPerCore = defaults.maxLoadPerCore)
+		}
+		if (result.maxAverageTickMillis < 0.0) {
+			warnings += "maxAverageTickMillis must be 0 or more; using ${defaults.maxAverageTickMillis}"
+			result = result.copy(maxAverageTickMillis = defaults.maxAverageTickMillis)
 		}
 		return result to warnings
 	}

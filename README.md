@@ -41,7 +41,11 @@ Settings are in `config/backup-on-leave.json`, created with defaults on first st
   "shutdownNamePrefix": "auto-shutdown-",
   "timestampFormat": "yyyyMMdd-HHmmss",
   "leaveDelayTicks": 0,
-  "minIntervalMinutes": 0
+  "minIntervalMinutes": 0,
+  "resourceChecks": true,
+  "minFreeDiskPercent": 10,
+  "maxLoadPerCore": 1.0,
+  "maxAverageTickMillis": 45.0
 }
 ```
 
@@ -56,6 +60,10 @@ Settings are in `config/backup-on-leave.json`, created with defaults on first st
 | `timestampFormat` | `yyyyMMdd-HHmmss` | [`java.time` pattern](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/format/DateTimeFormatter.html) for the timestamp in the name. |
 | `leaveDelayTicks` | `0` | Ticks to wait after the last player leaves before backing up. 20 ticks = 1 second. |
 | `minIntervalMinutes` | `0` | Minimum minutes between leave-triggered backups. `0` means no limit. |
+| `resourceChecks` | `true` | Check the machine before a leave-triggered backup. Shutdown backups always run. |
+| `minFreeDiskPercent` | `10` | Skip the backup if free space on the game disk is below this percentage. `0` disables it. |
+| `maxLoadPerCore` | `1.0` | Skip the backup if the 1-minute system load per CPU core is above this. `0` disables it. |
+| `maxAverageTickMillis` | `45.0` | Skip the backup if the server's average tick time is above this. Vanilla targets 50 ms. `0` disables it. |
 
 Unknown keys are ignored. Invalid values are replaced with their defaults, and a warning is logged for each one.
 
@@ -63,7 +71,9 @@ Unknown keys are ignored. Invalid values are replaced with their defaults, and a
 
 ## How it works
 
-When the last player leaves, the mod waits `leaveDelayTicks`, then checks that the server is running, that nobody is online, and that `minIntervalMinutes` has passed since the last backup. If all of that holds, it runs `command` with the name `leaveNamePrefix` plus the timestamp.
+When the last player leaves, the mod waits `leaveDelayTicks`, then checks that the server is running, that nobody is online, and that `minIntervalMinutes` has passed since the last backup. If all of that holds and `resourceChecks` is on, it checks free disk space, system load, and server tick time against the thresholds above. If any check fails, the backup is skipped and a warning is logged. If all of that holds, it runs `command` with the name `leaveNamePrefix` plus the timestamp.
+
+A measurement that can't be taken never blocks a backup.
 
 If `onShutdown` is enabled, it also runs `command` with `shutdownNamePrefix` when the server stops.
 

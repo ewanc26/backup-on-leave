@@ -54,3 +54,58 @@ class BackupPolicyTest {
 		assertEquals("backup create x && echo x", BackupPolicy.renderCommand("backup create {name} && echo {name}", "x"))
 	}
 }
+
+class ResourceBlockTest {
+	private fun block(
+		disk: Double? = 50.0,
+		load: Double? = 0.5,
+		tick: Double = 20.0,
+	) = BackupPolicy.resourceBlock(
+		freeDiskPercent = disk,
+		minFreeDiskPercent = 10,
+		loadPerCore = load,
+		maxLoadPerCore = 1.0,
+		averageTickMillis = tick,
+		maxAverageTickMillis = 45.0,
+	)
+
+	@Test
+	fun healthyMachineIsNotBlocked() {
+		assertEquals(null, block())
+	}
+
+	@Test
+	fun lowDiskBlocks() {
+		assertTrue(block(disk = 5.0)!!.contains("free disk space"))
+	}
+
+	@Test
+	fun highLoadBlocks() {
+		assertTrue(block(load = 2.0)!!.contains("system load"))
+	}
+
+	@Test
+	fun slowTicksBlock() {
+		assertTrue(block(tick = 80.0)!!.contains("average tick"))
+	}
+
+	@Test
+	fun unknownMeasurementsDoNotBlock() {
+		assertEquals(null, block(disk = null, load = null))
+	}
+
+	@Test
+	fun zeroThresholdDisablesCheck() {
+		assertEquals(
+			null,
+			BackupPolicy.resourceBlock(
+				freeDiskPercent = 1.0,
+				minFreeDiskPercent = 0,
+				loadPerCore = 9.0,
+				maxLoadPerCore = 0.0,
+				averageTickMillis = 999.0,
+				maxAverageTickMillis = 0.0,
+			),
+		)
+	}
+}
