@@ -29,7 +29,7 @@ dependencies {
 	implementation("net.fabricmc.fabric-api:fabric-api:${project.property("fabric_version")}")
 
 	// Provided at runtime by fabric-language-kotlin, so not bundled into the mod.
-	val serializationVersion = "1.11.0"
+	val serializationVersion = "1.13.0"
 	compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-json:$serializationVersion")
 	testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$serializationVersion")
 
