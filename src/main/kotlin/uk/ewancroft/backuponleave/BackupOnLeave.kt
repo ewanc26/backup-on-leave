@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.server.MinecraftServer
 import org.slf4j.LoggerFactory
+import uk.ewancroft.backuponleave.support.SupportNotice
 
 /**
  * Creates world backups when the last player leaves, and optionally when the server stops.
@@ -31,6 +32,7 @@ object BackupOnLeave : DedicatedServerModInitializer {
 	override fun onInitializeServer() {
 		val (loaded, warnings) = BackupConfig.load(BackupConfig.fileIn(FabricLoader.getInstance().configDir))
 		warnings.forEach { logger.warn("config: {}", it) }
+		SupportNotice.maybeLog(FabricLoader.getInstance().configDir.resolve("backup-on-leave").toFile(), { logger.info(it) })
 		config = loaded
 		formatter = config.timestampFormatter()
 

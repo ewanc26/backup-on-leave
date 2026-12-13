@@ -91,6 +91,14 @@ The mod JAR is written to `build/libs/`. The build runs the unit tests first.
 
 ---
 
+## Support
+
+If you find this project useful, consider supporting its development:
+
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-30363D?style=for-the-badge&logo=github&logoColor=white)](https://github.com/sponsors/ewanc26)
+
+The server console shows this link at most once every 180 days. To turn it off, set `opted_out=true` in `config/backup-on-leave/support-notice.properties`.
+
 ## Licence
 
 [GNU AGPL v3](LICENSE)
